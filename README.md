@@ -1,4 +1,6 @@
-# todo
+# # 🤖 To-do CLI
+
+A modern, feature-rich command-line todo manager built with Python, Typer, Rich and uv.
 
 ![Python](https://img.shields.io/badge/python-3.13+-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
