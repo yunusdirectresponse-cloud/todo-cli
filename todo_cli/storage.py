@@ -1,12 +1,16 @@
 import json
 import os
+import sys
 from pathlib import Path
 from typing import List, Optional
-from todo_cli.models import TodoItem
+from todo_cli.models import TodoItem, Priority, Status
 
 
 class TodoStorage:
-    def __init__(self, file_path: Optional[Path] = None):
+    """Handles persistent storage of todo items in JSON format."""
+    
+    def __init__(self, file_path: Optional[Path] = None) -> None:
+        """Initializes the TodoStorage instance."""
         if file_path:
             self.file_path = Path(file_path)
         else:
@@ -26,8 +30,14 @@ class TodoStorage:
                 if not isinstance(data, list):
                     return []
                 return [TodoItem.from_dict(item) for item in data]
-        except (json.JSONDecodeError, KeyError, ValueError):
-            # If the file is corrupt, return an empty list or handle gracefully
+        except (json.JSONDecodeError, KeyError, ValueError) as e:
+            # If the file is corrupt, rename it to .corrupt and return empty list
+            corrupt_file = self.file_path.with_suffix(".corrupt")
+            try:
+                os.rename(self.file_path, corrupt_file)
+                print(f"Error: Storage file {self.file_path} is corrupted: {e}. Moved to {corrupt_file}", file=sys.stderr)
+            except OSError:
+                pass
             return []
 
     def save_all(self, items: List[TodoItem]) -> None:
@@ -48,12 +58,36 @@ class TodoStorage:
                     pass
             raise e
 
-    def add_item(self, title: str, description: str = "", priority_str: str = "medium", due_date: Optional[str] = None) -> TodoItem:
+    def export_to_file(self, export_path: Path) -> None:
+        """Exports all tasks to a JSON file."""
+        items = self.load_all()
+        data = [item.to_dict() for item in items]
+        with open(export_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+
+    def import_from_file(self, import_path: Path) -> None:
+        """Imports tasks from a JSON file and merges them."""
+        with open(import_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            new_items = [TodoItem.from_dict(item) for item in data]
+        
+        items = self.load_all()
+        # Merge, maybe avoiding duplicates by ID or just appending?
+        # Let's just append for now and let the user handle duplicates if needed.
+        items.extend(new_items)
+        self.save_all(items)
+
+    def add_item(
+        self, 
+        title: str, 
+        description: str = "", 
+        priority_str: str = "medium", 
+        due_date: Optional[str] = None
+    ) -> TodoItem:
         """Creates and adds a new TodoItem, returning it."""
         items = self.load_all()
         next_id = max([item.id for item in items], default=0) + 1
         
-        from todo_cli.models import Priority, Status
         item = TodoItem(
             id=next_id,
             title=title,

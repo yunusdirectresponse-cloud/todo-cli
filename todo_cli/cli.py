@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 from typing import List, Optional
 import typer
 from rich import box
@@ -7,10 +8,12 @@ from rich.panel import Panel
 from rich.prompt import Confirm
 from rich.table import Table
 from rich.text import Text
+from rich.columns import Columns
 
 from todo_cli import __version__
 from todo_cli.models import Priority, Status, TodoItem
 from todo_cli.storage import TodoStorage
+from todo_cli.settings import load_settings, save_settings
 
 # Initialize Typer app and Rich console
 app = typer.Typer(
@@ -20,6 +23,7 @@ app = typer.Typer(
 )
 console = Console()
 storage = TodoStorage()
+settings = load_settings()
 
 
 def format_date(iso_str: str) -> str:
@@ -72,7 +76,8 @@ def add_task(
     title: str = typer.Argument(..., help="The summary/title of the task"),
     description: str = typer.Option("", "--desc", "-d", help="Optional detailed description"),
     priority: Priority = typer.Option(Priority.MEDIUM, "--priority", "-p", help="Task priority"),
-    due: Optional[str] = typer.Option(None, "--due", "-u", help="Due date (e.g. YYYY-MM-DD)")
+    due: Optional[str] = typer.Option(None, "--due", "-u", help="Due date (e.g. YYYY-MM-DD)"),
+    tags: List[str] = typer.Option([], "--tag", "-t", help="Add tags to the task")
 ):
     """
     ➕ Add a new task to your todo list.
@@ -84,6 +89,8 @@ def add_task(
             priority_str=priority.value,
             due_date=due
         )
+        item.tags = tags
+        storage.update_item(item)
         console.print(Panel(
             f"🎯 [bold green]Success![/bold green] Added new task:\n\n"
             f"[bold]ID:[/bold] {item.id}\n"
@@ -95,6 +102,100 @@ def add_task(
         ))
     except Exception as e:
         console.print(Panel(f"[red]Error adding task: {e}[/red]", title="Error", border_style="red"))
+
+
+@app.command(name="search")
+def search_tasks(
+    query: str = typer.Argument(..., help="Search query to filter tasks by title or description")
+):
+    """
+    🔍 Search for tasks by title or description.
+    """
+    items = storage.load_all()
+    query = query.lower()
+    matches = [
+        item for item in items 
+        if query in item.title.lower() or query in item.description.lower()
+    ]
+    
+    if not matches:
+        console.print(Panel(f"🔍 [yellow]No tasks found matching query:[/yellow] '{query}'", border_style="yellow"))
+        return
+
+    # Draw Table (reused logic from list, maybe refactor later)
+    render_tasks(matches, title=f"🔍 Search Results for '{query}'")
+
+
+@app.command(name="export")
+def export_tasks(
+    file_path: Path = typer.Argument(..., help="Path to export the JSON file to")
+):
+    """
+    📤 Export all tasks to a JSON file.
+    """
+    try:
+        storage.export_to_file(file_path)
+        console.print(f"[bold green]✓[/bold green] Tasks exported to {file_path}")
+    except Exception as e:
+        console.print(f"[bold red]✗[/bold red] Failed to export: {e}")
+
+
+@app.command(name="import")
+def import_tasks(
+    file_path: Path = typer.Argument(..., help="Path to import the JSON file from")
+):
+    """
+    📥 Import tasks from a JSON file.
+    """
+    try:
+        storage.import_from_file(file_path)
+        console.print(f"[bold green]✓[/bold green] Tasks imported from {file_path}")
+    except Exception as e:
+        console.print(f"[bold red]✗[/bold red] Failed to import: {e}")
+
+
+def render_tasks(items: List[TodoItem], title: str = "📝 My Todo List"):
+    """Renders tasks adaptively based on terminal width and settings."""
+    if console.width < 60 or settings.get("compact_mode", False):
+        # Render as cards for narrow terminals or compact mode
+        for item in items:
+            console.print(Panel(
+                f"[bold]Title:[/bold] {item.title}\n"
+                f"[bold]Priority:[/bold] [{item.priority.color}]{item.priority.value.upper()}[/{item.priority.color}]\n"
+                f"[bold]Status:[/bold] [{item.status.color}]{item.status.display_name}[/{item.status.color}]",
+                title=f"#{item.id}",
+                border_style="cyan"
+            ))
+    else:
+        # Render as table
+        table = Table(
+            title=f"📝 [bold magenta]{title}[/bold magenta]",
+            box=box.ROUNDED,
+            header_style="bold magenta",
+            border_style="bright_blue",
+            show_lines=True,
+            expand=True,
+        )
+        table.add_column("ID", justify="center", style="bold dim", width=5)
+        table.add_column("Title", style="bold")
+        table.add_column("Priority", justify="center")
+        table.add_column("Status", justify="center")
+        table.add_column("Due Date", justify="center")
+
+        for item in items:
+            p_text = Text(item.priority.value.upper(), style=f"bold {item.priority.color}")
+            s_text = Text(item.status.display_name, style=f"bold {item.status.color}")
+            due_val = item.due_date if item.due_date else "-"
+
+            table.add_row(
+                str(item.id),
+                item.title,
+                p_text,
+                s_text,
+                due_val
+            )
+
+        console.print(table)
 
 
 @app.command(name="list")
@@ -138,49 +239,9 @@ def list_tasks(
         items.sort(key=lambda x: x.due_date or "9999-12-31")
     else:  # default sorting by ID
         items.sort(key=lambda x: x.id)
-
-    if not items:
-        console.print(Panel(
-            "🔍 [yellow]No tasks matched your active filters![/yellow]",
-            border_style="yellow"
-        ))
-        return
-
+    
     # Draw Table
-    table = Table(
-        title="📝 [bold magenta]My Todo List[/bold magenta]",
-        box=box.ROUNDED,
-        header_style="bold magenta",
-        border_style="bright_blue",
-        show_lines=True
-    )
-    table.add_column("ID", justify="center", style="bold dim", width=5)
-    table.add_column("Title", style="bold")
-    table.add_column("Description", style="italic", width=25)
-    table.add_column("Priority", justify="center")
-    table.add_column("Status", justify="center")
-    table.add_column("Created At", justify="center", style="dim")
-    table.add_column("Due Date", justify="center")
-
-    for item in items:
-        desc = item.description if item.description else "-"
-        due_val = item.due_date if item.due_date else "-"
-        
-        # Priority and Status formatting
-        p_text = Text(item.priority.value.upper(), style=f"bold {item.priority.color}")
-        s_text = Text(item.status.display_name, style=f"bold {item.status.color}")
-
-        table.add_row(
-            str(item.id),
-            item.title,
-            desc,
-            p_text,
-            s_text,
-            format_date(item.created_at),
-            due_val
-        )
-
-    console.print(table)
+    render_tasks(items)
 
 
 @app.command(name="update")
@@ -190,7 +251,8 @@ def update_task(
     description: Optional[str] = typer.Option(None, "--desc", "-d", help="New description"),
     priority: Optional[Priority] = typer.Option(None, "--priority", "-p", help="New priority level"),
     status: Optional[Status] = typer.Option(None, "--status", "-s", help="New status level"),
-    due: Optional[str] = typer.Option(None, "--due", "-u", help="New due date")
+    due: Optional[str] = typer.Option(None, "--due", "-u", help="New due date"),
+    tags: Optional[List[str]] = typer.Option(None, "--tag", "-t", help="Update tags")
 ):
     """
     ✏️ Edit and update properties of an existing task.
@@ -216,6 +278,9 @@ def update_task(
     if due is not None:
         item.due_date = due if due else None
         changes.append("Due Date")
+    if tags is not None:
+        item.tags = tags
+        changes.append("Tags")
 
     if not changes:
         console.print("[yellow]No modifications requested. Task remains unchanged.[/yellow]")
@@ -331,6 +396,29 @@ def clear_all(
 
     storage.save_all([])
     console.print("[bold green]💥 All tasks have been cleared successfully![/bold green]")
+
+
+@app.command(name="settings")
+def show_settings(
+    compact: Optional[bool] = typer.Option(None, "--compact/--no-compact", help="Set compact mode")
+):
+    """
+    ⚙️  Manage application settings.
+    """
+    if compact is not None:
+        settings["compact_mode"] = compact
+        save_settings(settings)
+        console.print(f"[bold green]✓[/bold green] Settings updated: compact_mode={compact}")
+        return
+
+    console.print(Panel(
+        f"[bold]Current Settings:[/bold]\n"
+        f"  Compact Mode: {settings.get('compact_mode', False)}\n"
+        f"  Theme: {settings.get('theme', 'default')}",
+        title="⚙️  Settings",
+        border_style="cyan",
+        box=box.ROUNDED
+    ))
 
 
 @app.command(name="stats")

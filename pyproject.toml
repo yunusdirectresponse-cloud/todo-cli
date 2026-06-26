@@ -1,15 +1,51 @@
 [project]
 name = "todo-cli"
 version = "0.1.0"
-description = "Add your description here"
+description = "A polished, professional, and feature-rich CLI Todo application for your terminal."
 readme = "README.md"
 requires-python = ">=3.13"
+license = { text = "MIT" }
+authors = [{ name = "Your Name", email = "your.email@example.com" }]
+keywords = ["cli", "todo", "productivity", "terminal"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+]
 dependencies = [
     "rich>=15.0.0",
     "typer>=0.26.7",
 ]
 
+[project.urls]
+Homepage = "https://github.com/yourusername/todo-cli"
+Repository = "https://github.com/yourusername/todo-cli"
+Issues = "https://github.com/yourusername/todo-cli/issues"
+Changelog = "https://github.com/yourusername/todo-cli/blob/main/CHANGELOG.md"
+
+[project.scripts]
+todo = "todo_cli.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
+    "ruff>=0.5.0",
+    "black>=24.0.0",
 ]
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.black]
+line-length = 88
+target-version = ['py313']
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

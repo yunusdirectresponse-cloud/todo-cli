@@ -1,0 +1,7 @@
+# Handle line endings automatically
+* text=auto
+
+# Force LF for code
+*.py text eol=lf
+*.toml text eol=lf
+*.md text eol=lf

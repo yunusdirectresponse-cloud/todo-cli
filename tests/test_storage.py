@@ -30,3 +30,35 @@ def test_update_item(storage):
     
     updated_item = storage.get_item_by_id(item.id)
     assert updated_item.status == Status.COMPLETED
+
+def test_export_import(storage, tmp_path):
+    storage.add_item(title="Task 1")
+    export_file = tmp_path / "export.json"
+    storage.export_to_file(export_file)
+    
+    # Create new storage instance to import into
+    new_storage = TodoStorage(file_path=tmp_path / "new_todos.json")
+    new_storage.import_from_file(export_file)
+    
+    items = new_storage.load_all()
+    assert len(items) == 1
+    assert items[0].title == "Task 1"
+
+def test_tags(storage):
+    item = storage.add_item(title="Task with tags")
+    item.tags = ["work", "urgent"]
+    storage.update_item(item)
+    
+    updated_item = storage.get_item_by_id(item.id)
+    assert updated_item.tags == ["work", "urgent"]
+
+def test_corrupt_storage(storage):
+    # Manually corrupt the file
+    storage.file_path.write_text("{corrupt json")
+    
+    # Should not raise exception and return empty list
+    items = storage.load_all()
+    assert items == []
+    
+    # Should have renamed the file
+    assert storage.file_path.with_suffix(".corrupt").exists()
