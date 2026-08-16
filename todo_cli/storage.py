@@ -8,7 +8,7 @@ from todo_cli.models import TodoItem, Priority, Status
 
 class TodoStorage:
     """Handles persistent storage of todo items in JSON format."""
-    
+
     def __init__(self, file_path: Optional[Path] = None) -> None:
         """Initializes the TodoStorage instance."""
         if file_path:
@@ -35,7 +35,10 @@ class TodoStorage:
             corrupt_file = self.file_path.with_suffix(".corrupt")
             try:
                 os.rename(self.file_path, corrupt_file)
-                print(f"Error: Storage file {self.file_path} is corrupted: {e}. Moved to {corrupt_file}", file=sys.stderr)
+                print(
+                    f"Error: Storage file {self.file_path} is corrupted: {e}. Moved to {corrupt_file}",
+                    file=sys.stderr,
+                )
             except OSError:
                 pass
             return []
@@ -69,8 +72,10 @@ class TodoStorage:
         """Imports tasks from a JSON file and merges them."""
         with open(import_path, "r", encoding="utf-8") as f:
             data = json.load(f)
+            if not isinstance(data, list):
+                raise ValueError("import data must be a JSON array of tasks")
             new_items = [TodoItem.from_dict(item) for item in data]
-        
+
         items = self.load_all()
         # Merge, maybe avoiding duplicates by ID or just appending?
         # Let's just append for now and let the user handle duplicates if needed.
@@ -78,23 +83,23 @@ class TodoStorage:
         self.save_all(items)
 
     def add_item(
-        self, 
-        title: str, 
-        description: str = "", 
-        priority_str: str = "medium", 
-        due_date: Optional[str] = None
+        self,
+        title: str,
+        description: str = "",
+        priority_str: str = "medium",
+        due_date: Optional[str] = None,
     ) -> TodoItem:
         """Creates and adds a new TodoItem, returning it."""
         items = self.load_all()
         next_id = max([item.id for item in items], default=0) + 1
-        
+
         item = TodoItem(
             id=next_id,
             title=title,
             description=description,
             priority=Priority(priority_str),
             status=Status.PENDING,
-            due_date=due_date
+            due_date=due_date,
         )
         items.append(item)
         self.save_all(items)

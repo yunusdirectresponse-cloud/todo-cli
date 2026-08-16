@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 class Priority(str, Enum):
     """Enumeration for task priority levels."""
+
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -22,6 +23,7 @@ class Priority(str, Enum):
 
 class Status(str, Enum):
     """Enumeration for task status levels."""
+
     PENDING = "pending"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
@@ -48,6 +50,7 @@ class Status(str, Enum):
 @dataclass
 class TodoItem:
     """Represents a single todo item."""
+
     id: int
     title: str
     description: str = ""
@@ -55,7 +58,7 @@ class TodoItem:
     status: Status = Status.PENDING
     created_at: str = ""
     due_date: Optional[str] = None
-    tags: List[str] = None # Added tags for requirements
+    tags: List[str] = None  # Added tags for requirements
 
     def __post_init__(self) -> None:
         """Initializes default values after dataclass creation."""

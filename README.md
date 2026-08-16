@@ -1,85 +1,97 @@
-# # 🤖 To-do CLI
+# todo-cli
 
-A modern, feature-rich command-line todo manager built with Python, Typer, Rich and uv.
+`todo-cli` is a local-first todo manager for the terminal. It stores tasks as
+JSON in `~/.todo-cli/todos.json` and provides a readable Rich interface for
+planning, tracking, and reviewing work.
 
-![Python](https://img.shields.io/badge/python-3.13+-blue.svg)
+![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
-![CI](https://github.com/yourusername/todo/actions/workflows/ci.yml/badge.svg)
-![Version](https://img.shields.io/github/v/release/yourusername/todo)
-![Repo Size](https://img.shields.io/github/repo-size/yourusername/todo)
-![Last Commit](https://img.shields.io/github/last-commit/yourusername/todo)
+![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
 
-A polished, professional, and feature-rich CLI Todo application for your terminal.
+## Features
 
----
+- Add tasks with descriptions, priorities, due dates, and tags.
+- List, search, filter, and sort tasks.
+- Track pending, in-progress, and completed work.
+- Export and import tasks as JSON.
+- View progress and priority analytics with `stats`.
+- Adapt the list display for narrow terminals with compact mode.
 
-> **"Organize your life from your terminal, effortlessly."**
+## Installation
 
----
-
-## 📸 Demo
-*(Placeholder: Add screenshots of table and card views here)*
-
-## ✨ Features
-- 📋 **Adaptive Layout:** Tables on wide screens, Cards on narrow/mobile terminals.
-- ⚡ **Lightning Fast:** Built with performance in mind.
-- 🏷️ **Tags & Priority:** Organize tasks with tags and priority levels.
-- 🔍 **Search & Filter:** Find tasks in seconds.
-- 📊 **Analytics:** See your progress with stats.
-- 📥 **Import/Export:** Data portability with JSON.
-- ⚙️ **Settings:** Customizable experience.
-
-## 🚀 Installation
+Requires Python 3.13 or newer. With [uv](https://docs.astral.sh/uv/):
 
 ```bash
-# Using pipx
-pipx install .
-
-# Using uv
-uv tool install .
+uv tool install git+https://github.com/yunusdirectresponse-cloud/todo-cli.git
 ```
 
-## ⚡ Quick Start
+For a local checkout:
 
 ```bash
-# Add a task
-todo add "Buy groceries" --priority high --tag shopping
-
-# View tasks
-todo list
-
-# Search
-todo search "groceries"
-```
-
-## 🏗️ Project Structure
-```text
-todo/
-├── .github/          # CI and Templates
-├── todo_cli/         # Source code
-├── tests/            # Unit tests
-├── pyproject.toml    # Dependencies and config
-└── README.md
-```
-
-## 🛠️ Development
-```bash
-# Install dependencies
 uv sync
-
-# Run tests
-uv run pytest
-
-# Lint and format
-uv run ruff check .
-uv run black .
+uv run todo --help
 ```
 
-## 🤝 Contributing
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md).
+The installed command is `todo`.
 
-## 📄 License
-MIT © [Your Name]
+## Quick start
 
-## 👤 Author
-- Your Name ([@yourusername](https://github.com/yourusername))
+```bash
+todo add "Implement release checklist" --priority high --due 2026-08-20 --tag coding
+todo add "Review Python concurrency notes" --priority medium --tag study
+todo start 1
+todo complete 2
+todo list --sort-by priority
+todo search "release"
+todo stats
+```
+
+Useful commands:
+
+```text
+todo add TITLE [--desc TEXT] [--priority low|medium|high] [--due DATE] [--tag TAG]
+todo list [--status pending|in_progress|completed] [--priority LEVEL] [--sort-by id|priority|status|created|due]
+todo update ID [--title TEXT] [--desc TEXT] [--priority LEVEL] [--status STATUS] [--due DATE] [--tag TAG]
+todo start ID
+todo complete ID [ID ...]
+todo delete ID [--force]
+todo clear [--force]
+todo export PATH
+todo import PATH
+todo settings [--compact | --no-compact]
+```
+
+Run `todo COMMAND --help` for complete command options. Dates are stored as
+the text supplied to `--due` and displayed in the task list.
+
+## Development
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check .
+uv run black --check .
+uv build
+```
+
+The test suite uses temporary storage. A manual demo writes to your normal
+`~/.todo-cli` data file, so use `todo clear --force` afterward if appropriate.
+The verified demo flow is: add several tasks with different priorities and due
+dates, `start` one, `complete` another, then run `list`, `search`, `stats`,
+`update`, and `export`.
+
+## Screenshots
+
+No screenshots are checked in yet. To create real README screenshots, run the
+quick-start commands in a clean Termux session and capture terminal output for
+`todo --help`, `todo add`, `todo list`, and `todo stats`. Do not use output from
+another environment or include personal paths or data.
+
+## Contributing
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Bug reports and feature requests can be opened on [GitHub Issues](https://github.com/yunusdirectresponse-cloud/todo-cli/issues).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

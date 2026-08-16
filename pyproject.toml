@@ -1,18 +1,19 @@
 [project]
 name = "todo-cli"
-version = "0.1.0"
-description = "A polished, professional, and feature-rich CLI Todo application for your terminal."
+version = "1.0.0"
+description = "A fast, local-first todo manager for the terminal."
 readme = "README.md"
 requires-python = ">=3.13"
 license = { text = "MIT" }
-authors = [{ name = "Your Name", email = "your.email@example.com" }]
+authors = [{ name = "Yunus B" }]
 keywords = ["cli", "todo", "productivity", "terminal"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: End Users/Desktop",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "rich>=15.0.0",
@@ -20,10 +21,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/yourusername/todo-cli"
-Repository = "https://github.com/yourusername/todo-cli"
-Issues = "https://github.com/yourusername/todo-cli/issues"
-Changelog = "https://github.com/yourusername/todo-cli/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/yunusdirectresponse-cloud/todo-cli"
+Repository = "https://github.com/yunusdirectresponse-cloud/todo-cli"
+Issues = "https://github.com/yunusdirectresponse-cloud/todo-cli/issues"
+Changelog = "https://github.com/yunusdirectresponse-cloud/todo-cli/blob/main/CHANGELOG.md"
 
 [project.scripts]
 todo = "todo_cli.cli:app"
